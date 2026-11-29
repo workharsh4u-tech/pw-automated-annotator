@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PW Automated Annotation Studio</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Kalam:wght@400;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #090d16;
+      --surface: #111827;
+      --surface-2: #161f32;
+      --border: #1f2937;
+      --border-light: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --purple: #8b5cf6;
+      --green: #10b981;
+      --red: #ef4444;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at top left, #131c33 0%, var(--bg) 50%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Navbar */
+    nav {
+      border-bottom: 1px solid var(--border);
+      background: rgba(9, 13, 22, 0.85);
+      backdrop-filter: blur(12px);
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .logo-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, var(--purple), var(--primary));
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 14px;
+      box-shadow: 0 0 20px rgba(139, 92, 246, 0.35);
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+    .brand span {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    button {
+      font-family: inherit;
+      border: none;
+      padding: 9px 15px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+      color: white;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-demo {
+      background: linear-gradient(135deg, #8b5cf6, #6366f1);
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+    }
+    .btn-demo:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.08); }
+    .btn-ai { background: var(--primary); }
+    .btn-ai:hover:not(:disabled) { background: #2563eb; }
+    .btn-export { background: var(--green); }
+    .btn-export:hover:not(:disabled) { background: #059669; }
+    .btn-ghost {
+      background: var(--surface-2);
+      border: 1px solid var(--border-light);
+      color: #cbd5e1;
+    }
+    .btn-ghost:hover:not(:disabled) { background: #1e293b; color: white; }
+
+    /* Main Container */
+    main {
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 18px 24px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Custom AI Control Bar */
+    .ai-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+    .field {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    input[type="password"], input[type="file"] {
+      background: var(--bg);
+      color: #e2e8f0;
+      border: 1px solid var(--border-light);
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-family: inherit;
+    }
+    input[type="password"]:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+    .status-strip {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 12.5px;
+      color: #38bdf8;
+    }
+    .pill {
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      color: #7dd3fc;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    /* Studio Workspace */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 350px;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 1024px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    /* Stage Card */
+    .stage-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+    .canvas-wrap {
+      position: relative;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #000;
+      border: 1px solid #1e293b;
+    }
+    #bg-image { display: none; }
+    #board {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .rec-badge {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: rgba(239, 68, 68, 0.92);
+      color: white;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      animation: pulse 1.2s infinite;
+    }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+
+    /* Visual Timeline Track */
+    .timeline-track {
+      position: relative;
+      height: 10px;
+      background: #0b1120;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      margin: 14px 0 10px;
+      overflow: hidden;
+    }
+    .timeline-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--purple), var(--primary));
+      border-radius: 999px;
+    }
+    .timeline-marker {
+      position: absolute;
+      top: 1px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    audio { flex: 1; min-width: 240px; height: 38px; }
+    .time-readout {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12.5px;
+      color: #cbd5e1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 8px;
+    }
+
+    /* Right Sidebar: Tabs + Steps + JSON */
+    .sidebar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      height: 100%;
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--bg);
+      padding: 4px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+    }
+    .tab-btn {
+      background: transparent;
+      color: var(--muted);
+      justify-content: center;
+      padding: 7px 10px;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+    .tab-btn.active {
+      background: var(--surface-2);
+      color: white;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    }
+
+    .step-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 440px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .step-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 11px;
+      cursor: pointer;
+      transition: 0.15s;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .step-card:hover { border-color: var(--border-light); background: #0f172a; }
+    .step-card.active {
+      border-color: var(--primary);
+      background: rgba(59, 130, 246, 0.12);
+    }
+    .step-card.done { border-color: rgba(16, 185, 129, 0.35); }
+    .step-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+    }
+    .type-tag {
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 10px;
+      background: #1e293b;
+      color: #93c5fd;
+    }
+    .step-time {
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--muted);
+    }
+    .step-desc {
+      font-size: 12.5px;
+      color: #e2e8f0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .json-panel { display: none; flex-direction: column; gap: 10px; }
+    textarea {
+      width: 100%;
+      height: 390px;
+      background: var(--bg);
+      color: #a5f3fc;
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      padding: 10px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      resize: vertical;
+    }
+
+    /* Architecture Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(4px);
+      display: none;
+      place-items: center;
+      z-index: 50;
+      padding: 20px;
+    }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border-light);
+      border-radius: 14px;
+      max-width: 600px;
+      width: 100%;
+      padding: 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+    .modal h2 { margin: 0 0 10px; font-size: 18px; }
+    .modal ul { padding-left: 18px; margin: 10px 0 18px; color: #cbd5e1; font-size: 13.5px; line-height: 1.6; }
+    .modal li { margin-bottom: 8px; }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation -->
+  <nav>
+    <div class="brand">
+      <div class="logo-mark">PW</div>
+      <div>
+        <h1>Automated Annotation Studio</h1>
+        <span>Multimodal AI Sync • 60 FPS Canvas Engine</span>
+      </div>
+    </div>
+    <div class="nav-actions">
+      <button id="demo-btn" class="btn-demo">▶ Play Instant Demo</button>
+      <button id="export-btn" class="btn-export" disabled>🎥 Export Video (.webm)</button>
+      <button id="info-btn" class="btn-ghost">Architecture</button>
+    </div>
+  </nav>
+
+  <main>
+    <!-- Custom AI Input Bar -->
+    <section class="ai-bar">
+      <input type="password" id="api-key" placeholder="Gemini API Key (optional for custom slides)" style="flex:1; min-width: 220px;">
+      <label class="field">Slide <input type="file" id="img-input" accept="image/*"></label>
+      <label class="field">Audio <input type="file" id="audio-input" accept="audio/*"></label>
+      <button id="generate-btn" class="btn-ai">✨ Generate with AI</button>
+      <div class="status-strip">
+        <span id="status">Ready — Click "Play Instant Demo" to preview immediately, or upload custom files.</span>
+        <span class="pill" id="step-counter">0 / 0 Steps</span>
+      </div>
+    </section>
+
+    <!-- Studio Workspace -->
+    <section class="workspace">
+      <!-- Left: Canvas + Timeline + Player -->
+      <div class="stage-card">
+        <div class="canvas-wrap">
+          <img id="bg-image" src="bg.png" crossorigin="anonymous" />
+          <canvas id="board" width="1280" height="720"></canvas>
+          <div class="rec-badge" id="rec-badge">● RECORDING</div>
+        </div>
+
+        <div class="timeline-track" id="timeline-track">
+          <div class="timeline-fill" id="timeline-fill"></div>
+        </div>
+
+        <div class="controls">
+          <audio id="audio" src="audio.mp3" controls crossorigin="anonymous"></audio>
+          <div class="time-readout" id="time-display">0.00s</div>
+        </div>
+      </div>
+
+      <!-- Right: Live Steps + Human-in-the-Loop JSON Editor -->
+      <aside class="sidebar">
+        <div class="tabs">
+          <button class="tab-btn active" id="tab-steps">Live Steps</button>
+          <button class="tab-btn" id="tab-json">JSON Editor</button>
+        </div>
+
+        <div class="step-list" id="step-list">
+          <div style="font-size:12.5px; color:#64748b; text-align:center; padding: 40px 10px;">
+            Click <strong>Play Instant Demo</strong> or generate AI annotations to inspect and jump to any step.
+          </div>
+        </div>
+
+        <div class="json-panel" id="json-panel">
+          <textarea id="json-editor" spellcheck="false" placeholder="Timeline JSON..."></textarea>
+          <button id="apply-json-btn" class="btn-ghost" style="justify-content:center;">Apply Manual Edits</button>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <!-- Architecture Modal -->
+  <div class="modal-backdrop" id="modal-backdrop">
+    <div class="modal">
+      <h2>System Architecture & Design Decisions</h2>
+      <ul>
+        <li><strong>Multimodal AI Timeline Planner:</strong> Analyzes the static slide and teacher narration together via Gemini API to output a structured JSON timeline with percentage coordinates (<code>0–100%</code>) for resolution independence.</li>
+        <li><strong>Natural Teacher Renderer:</strong> Runs a 60 FPS HTML5 Canvas loop with clipping-mask handwritten text reveal, deterministic stroke wobble, highlighter/arrows, and a moving glowing pen tip.</li>
+        <li><strong>Production Reliability:</strong> Uses automatic retry with a multi-model fallback chain and 15s request timeout to handle API traffic spikes gracefully.</li>
+        <li><strong>Human-in-the-Loop & 1-Click Export:</strong> Live step inspector + JSON editor allow instant fine-tuning before compositing background, strokes, and audio into a <code>.webm</code> video via <code>MediaRecorder</code>.</li>
+      </ul>
+      <button id="close-modal-btn" class="btn-ai">Got it</button>
+    </div>
+  </div>
+
+  <script>
+    const img = document.getElementById('bg-image');
+    const canvas = document.getElementById('board');
+    const ctx = canvas.getContext('2d');
+    const audio = document.getElementById('audio');
+    const timeDisplay = document.getElementById('time-display');
+    const statusEl = document.getElementById('status');
+    const stepCounterEl = document.getElementById('step-counter');
+    const demoBtn = document.getElementById('demo-btn');
+    const generateBtn = document.getElementById('generate-btn');
+    const exportBtn = document.getElementById('export-btn');
+    const jsonEditor = document.getElementById('json-editor');
+    const applyJsonBtn = document.getElementById('apply-json-btn');
+    const stepListEl = document.getElementById('step-list');
+    const jsonPanelEl = document.getElementById('json-panel');
+    const timelineTrackEl = document.getElementById('timeline-track');
+    const timelineFillEl = document.getElementById('timeline-fill');
+    const recBadgeEl = document.getElementById('rec-badge');
+
+    let imageFile = null;
+    let audioFile = null;
+    let timeline = [];
+
+    // Exact transcript-synced demo timeline
+    const DEMO_TIMELINE = [
+      { type: "underline", start: 12.5, duration: 2.5, x1: 26, y1: 23, x2: 37, y2: 23, color: "#ef4444" },
+      { type: "highlight", start: 17.5, duration: 2.0, x1: 3, y1: 31, x2: 22, y2: 31, color: "rgba(250, 204, 21, 0.45)" },
+      { type: "text", start: 33.5, duration: 3.5, x: 42, y: 54, text: "v = ds / dt", color: "#0f172a", size: 26 },
+      { type: "text", start: 42.5, duration: 8.5, x: 42, y: 62, text: "=> 6(2t) - 3t²", color: "#0f172a", size: 26 },
+      { type: "text", start: 54.0, duration: 7.5, x: 42, y: 70, text: "=> 12t - 3t² = 0", color: "#0f172a", size: 26 },
+      { type: "text", start: 65.5, duration: 7.5, x: 42, y: 78, text: "=> 3t(4 - t) = 0", color: "#0f172a", size: 26 },
+      { type: "arrow", start: 73.5, duration: 1.0, x1: 48, y1: 80, x2: 45, y2: 86, color: "#2563eb" },
+      { type: "text", start: 74.5, duration: 2.0, x: 40, y: 92, text: "t = 0", color: "#2563eb", size: 26 },
+      { type: "arrow", start: 82.0, duration: 1.0, x1: 58, y1: 80, x2: 64, y2: 86, color: "#2563eb" },
+      { type: "text", start: 85.5, duration: 2.5, x: 61, y: 92, text: "t = 4 s", color: "#2563eb", size: 26 },
+      { type: "box", start: 88.5, duration: 1.5, x: 59, y: 86, w: 14, h: 9, color: "#ef4444" },
+      { type: "tick", start: 93.0, duration: 1.2, x: 11, y: 47, size: 26, color: "#16a34a" }
+    ];
+
+    // Tabs & Modal
+    const tabSteps = document.getElementById('tab-steps');
+    const tabJson = document.getElementById('tab-json');
+    tabSteps.onclick = () => {
+      tabSteps.classList.add('active'); tabJson.classList.remove('active');
+      stepListEl.style.display = 'flex'; jsonPanelEl.style.display = 'none';
+    };
+    tabJson.onclick = () => {
+      tabJson.classList.add('active'); tabSteps.classList.remove('active');
+      stepListEl.style.display = 'none'; jsonPanelEl.style.display = 'flex';
+    };
+
+    const modalBackdrop = document.getElementById('modal-backdrop');
+    document.getElementById('info-btn').onclick = () => modalBackdrop.style.display = 'grid';
+    document.getElementById('close-modal-btn').onclick = () => modalBackdrop.style.display = 'none';
+    modalBackdrop.onclick = (e) => { if (e.target === modalBackdrop) modalBackdrop.style.display = 'none'; };
+
+    function resizeCanvas() {
+      if (img.naturalWidth > 0) {
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+      }
+    }
+    img.onload = resizeCanvas;
+    if (img.complete) resizeCanvas();
+
+    // Render interactive step cards & timeline dots
+    function syncUI() {
+      jsonEditor.value = JSON.stringify(timeline, null, 2);
+      stepListEl.innerHTML = '';
+
+      timeline.forEach((act, idx) => {
+        const card = document.createElement('div');
+        card.className = 'step-card';
+        card.dataset.index = idx;
+        const label = act.text ? `"${act.text}"` : `${act.type} annotation`;
+        card.innerHTML = `
+          <div class="step-top">
+            <span class="type-tag">${act.type}</span>
+            <span class="step-time">${act.start.toFixed(1)}s • ${act.duration || 1}s</span>
+          </div>
+          <div class="step-desc">${label}</div>
+        `;
+        card.onclick = () => {
+          audio.currentTime = Math.max(0, act.start - 0.1);
+          audio.play();
+        };
+        stepListEl.appendChild(card);
+      });
+
+      renderTimelineMarkers();
+    }
+
+    function renderTimelineMarkers() {
+      timelineTrackEl.querySelectorAll('.timeline-marker').forEach(el => el.remove());
+      const dur = audio.duration || 100;
+      timeline.forEach(act => {
+        const dot = document.createElement('div');
+        dot.className = 'timeline-marker';
+        dot.style.left = `${Math.min(99, (act.start / dur) * 100)}%`;
+        dot.style.background = act.type === 'highlight' ? '#facc15' : (act.color || '#38bdf8');
+        timelineTrackEl.appendChild(dot);
+      });
+    }
+    audio.onloadedmetadata = renderTimelineMarkers;
+
+    // 1. Instant Demo
+    demoBtn.addEventListener('click', () => {
+      img.src = 'bg.png';
+      audio.src = 'audio.mp3';
+      timeline = JSON.parse(JSON.stringify(DEMO_TIMELINE));
+      syncUI();
+      exportBtn.disabled = false;
+      statusEl.innerText = "✅ Built-in Demo loaded — playing synchronized teacher annotations.";
+      audio.currentTime = 0;
+      audio.play();
+    });
+
+    // 2. File Uploads & Manual JSON Apply
+    document.getElementById('img-input').addEventListener('change', (e) => {
+      imageFile = e.target.files[0];
+      if (imageFile) img.src = URL.createObjectURL(imageFile);
+    });
+    document.getElementById('audio-input').addEventListener('change', (e) => {
+      audioFile = e.target.files[0];
+      if (audioFile) audio.src = URL.createObjectURL(audioFile);
+    });
+    applyJsonBtn.addEventListener('click', () => {
+      try {
+        const parsed = JSON.parse(jsonEditor.value);
+        if (!Array.isArray(parsed)) throw new Error("Timeline must be a JSON array.");
+        timeline = parsed;
+        syncUI();
+        exportBtn.disabled = false;
+        statusEl.innerText = `✅ Applied ${timeline.length} manual timeline edits.`;
+      } catch (err) {
+        alert("Invalid JSON: " + err.message);
+      }
+    });
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.split(',')[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // 3. AI Brain (Fastest Model First + 15s Timeout + Fallback)
+    const MODELS = ["gemini-2.5-flash-lite", "gemini-2.0-flash", "gemini-3.8-flash"];
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+    async function callGeminiWithFallback(apiKey, payload) {
+      let lastError = null;
+      for (const model of MODELS) {
+        for (let attempt = 1; attempt <= 2; attempt++) {
+          statusEl.innerText = `⏳ Analyzing with ${model} (Attempt ${attempt}/2)...`;
+          try {
+            const response = await fetch(
+              `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+              {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload),
+                signal: AbortSignal.timeout(15000)
+              }
+            );
+            const data = await response.json();
+            if (!data.error) return { data, model };
+
+            lastError = data.error.message;
+            const isOverloaded = response.status === 503 || response.status === 429 ||
+              lastError.toLowerCase().includes("high demand") || lastError.toLowerCase().includes("overloaded");
+
+            if (isOverloaded && attempt === 1) {
+              statusEl.innerText = `⚠️ ${model} busy, retrying in 3s...`;
+              await sleep(3000);
+            } else {
+              break;
+            }
+          } catch (err) {
+            lastError = err.name === "TimeoutError" ? `${model} timed out` : err.message;
+            break;
+          }
+        }
+      }
+      throw new Error(lastError || "All models are temporarily busy. Try again shortly.");
+    }
+
+    generateBtn.addEventListener('click', async () => {
+      const apiKey = document.getElementById('api-key').value.trim();
+      if (!apiKey || !imageFile || !audioFile) {
+        alert("Please enter your Gemini API Key and select both Slide Image & Audio files.");
+        return;
+      }
+
+      generateBtn.disabled = true;
+      exportBtn.disabled = true;
+
+      try {
+        const imgBase64 = await fileToBase64(imageFile);
+        const audioBase64 = await fileToBase64(audioFile);
+
+        const prompt = `
+You are an expert educational video animator.
+Given a static question slide (image) and a teacher's audio explanation, generate a synchronized annotation timeline in JSON format.
+
+STRICT RULES:
+1. All coordinates (x, y, x1, y1, x2, y2, w, h) MUST be in PERCENTAGES (0 to 100) of image width/height.
+2. NEVER write solution text over printed question text, options, or logos. Place solution steps strictly in the empty white space and increment 'y' by 7-8% per line.
+3. Sync every underline, highlight, math step, arrow, final box, and option tick to the exact second the teacher speaks it.
+4. Return ONLY a valid JSON array using these schemas:
+   - {"type": "underline", "start": 10.0, "duration": 1.5, "x1": 25, "y1": 23, "x2": 37, "y2": 23, "color": "#ef4444"}
+   - {"type": "highlight", "start": 15.0, "duration": 1.5, "x1": 5, "y1": 31, "x2": 22, "y2": 31, "color": "rgba(250, 204, 21, 0.45)"}
+   - {"type": "text", "start": 25.0, "duration": 3.0, "x": 42, "y": 54, "text": "v = ds/dt", "color": "#0f172a", "size": 26}
+   - {"type": "arrow", "start": 65.0, "duration": 1.2, "x1": 48, "y1": 80, "x2": 45, "y2": 86, "color": "#2563eb"}
+   - {"type": "box", "start": 80.0, "duration": 1.5, "x": 59, "y": 86, "w": 14, "h": 9, "color": "#ef4444"}
+   - {"type": "tick", "start": 90.0, "duration": 1.0, "x": 11, "y": 47, "size": 26, "color": "#16a34a"}
+`;
+
+        const payload = {
+          contents: [{
+            parts: [
+              { text: prompt },
+              { inline_data: { mime_type: imageFile.type, data: imgBase64 } },
+              { inline_data: { mime_type: audioFile.type || "audio/mp3", data: audioBase64 } }
+            ]
+          }],
+          generationConfig: { responseMimeType: "application/json" }
+        };
+
+        const { data, model } = await callGeminiWithFallback(apiKey, payload);
+        timeline = JSON.parse(data.candidates[0].content.parts[0].text);
+        syncUI();
+        exportBtn.disabled = false;
+        statusEl.innerText = `✅ Generated ${timeline.length} annotations using ${model}.`;
+        audio.currentTime = 0;
+        audio.play();
+      } catch (err) {
+        console.error(err);
+        statusEl.innerText = "❌ Error: " + err.message;
+      } finally {
+        generateBtn.disabled = false;
+      }
+    });
+
+    // 4. Video Export
+    exportBtn.addEventListener('click', () => {
+      exportBtn.disabled = true;
+      generateBtn.disabled = true;
+      demoBtn.disabled = true;
+      recBadgeEl.style.display = 'inline-flex';
+      statusEl.innerText = "🔴 Recording in progress — keep this tab open until audio completes.";
+
+      const videoStream = canvas.captureStream(30);
+      const audioStream = audio.captureStream ? audio.captureStream() : audio.mozCaptureStream();
+      const combinedStream = new MediaStream([
+        ...videoStream.getVideoTracks(),
+        ...audioStream.getAudioTracks()
+      ]);
+
+      const recorder = new MediaRecorder(combinedStream, { mimeType: 'video/webm; codecs=vp9,opus' });
+      const chunks = [];
+      recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+      recorder.onstop = () => {
+        const blob = new Blob(chunks, { type: 'video/webm' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'pw-automated-annotation.webm';
+        a.click();
+        recBadgeEl.style.display = 'none';
+        statusEl.innerText = "🎉 Exported successfully (pw-automated-annotation.webm).";
+        exportBtn.disabled = false;
+        generateBtn.disabled = false;
+        demoBtn.disabled = false;
+      };
+
+      audio.currentTime = 0;
+      recorder.start();
+      audio.play();
+      audio.onended = () => {
+        if (recorder.state === "recording") recorder.stop();
+        audio.onended = null;
+      };
+    });
+
+    // 5. Hand-Drawn Canvas Renderer
+    const px = (p) => (p / 100) * canvas.width;
+    const py = (p) => (p / 100) * canvas.height;
+
+    function drawPenTip(x, y, color, scale) {
+      ctx.save();
+      ctx.fillStyle = color || "#ef4444";
+      ctx.shadowColor = color || "#ef4444";
+      ctx.shadowBlur = 10 * scale;
+      ctx.beginPath();
+      ctx.arc(x, y, 5 * scale, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawHandLine(x1, y1, x2, y2, progress, scale) {
+      const cx = x1 + (x2 - x1) * progress;
+      const cy = y1 + (y2 - y1) * progress;
+      const midX = (x1 + cx) / 2;
+      const midY = (y1 + cy) / 2 + Math.sin(x1 + y1) * 2.5 * scale;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.quadraticCurveTo(midX, midY, cx, cy);
+      ctx.stroke();
+      return { tipX: cx, tipY: cy };
+    }
+
+    function drawAction(action, progress) {
+      ctx.save();
+      const scale = canvas.width / 900;
+      ctx.strokeStyle = action.color || "#0f172a";
+      ctx.fillStyle = action.color || "#0f172a";
+      ctx.lineWidth = 3.5 * scale;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      let penTip = null;
+
+      if (action.type === "underline") {
+        penTip = drawHandLine(px(action.x1), py(action.y1), px(action.x2), py(action.y2), progress, scale);
+      } else if (action.type === "highlight") {
+        ctx.lineWidth = 18 * scale;
+        penTip = drawHandLine(px(action.x1), py(action.y1), px(action.x2), py(action.y2), progress, scale);
+      } else if (action.type === "text") {
+        const x = px(action.x), y = py(action.y);
+        const fontSize = (action.size || 26) * scale;
+        ctx.font = `700 ${fontSize}px 'Kalam', cursive`;
+        const textWidth = ctx.measureText(action.text).width;
+        ctx.beginPath();
+        ctx.rect(x - 10 * scale, y - fontSize * 1.4, (textWidth + 20 * scale) * progress, fontSize * 2.1);
+        ctx.clip();
+        ctx.fillText(action.text, x, y);
+        penTip = { tipX: x + textWidth * progress, tipY: y - fontSize * 0.25 };
+      } else if (action.type === "arrow") {
+        const x1 = px(action.x1), y1 = py(action.y1);
+        const x2 = px(action.x2), y2 = py(action.y2);
+        penTip = drawHandLine(x1, y1, x2, y2, progress, scale);
+        if (progress > 0.85) {
+          const angle = Math.atan2(y2 - y1, x2 - x1);
+          const head = 11 * scale;
+          ctx.beginPath();
+          ctx.moveTo(x2, y2);
+          ctx.lineTo(x2 - head * Math.cos(angle - Math.PI / 6), y2 - head * Math.sin(angle - Math.PI / 6));
+          ctx.moveTo(x2, y2);
+          ctx.lineTo(x2 - head * Math.cos(angle + Math.PI / 6), y2 - head * Math.sin(angle + Math.PI / 6));
+          ctx.stroke();
+        }
+      } else if (action.type === "box") {
+        const x = px(action.x), y = py(action.y), w = px(action.w), h = py(action.h);
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        let tx = x, ty = y;
+        if (progress > 0) { tx = x + w * Math.min(1, progress * 4); ty = y; ctx.lineTo(tx, ty); }
+        if (progress > 0.25) { tx = x + w; ty = y + h * Math.min(1, (progress - 0.25) * 4); ctx.lineTo(tx, ty); }
+        if (progress > 0.5) { tx = x + w * (1 - Math.min(1, (progress - 0.5) * 4)); ty = y + h; ctx.lineTo(tx, ty); }
+        if (progress > 0.75) { tx = x; ty = y + h * (1 - Math.min(1, (progress - 0.75) * 4)); ctx.lineTo(tx, ty); }
+        ctx.stroke();
+        penTip = { tipX: tx, tipY: ty };
+      } else if (action.type === "tick") {
+        const x = px(action.x), y = py(action.y), s = (action.size || 26) * scale;
+        ctx.lineWidth = 4.5 * scale;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        const p1 = Math.min(1, progress * 2);
+        let tx = x + s * 0.4 * p1, ty = y + s * 0.4 * p1;
+        ctx.lineTo(tx, ty);
+        if (progress > 0.5) {
+          const p2 = (progress - 0.5) * 2;
+          tx = x + s * 0.4 + s * 0.8 * p2;
+          ty = y + s * 0.4 - s * 0.9 * p2;
+          ctx.lineTo(tx, ty);
+        }
+        ctx.stroke();
+        penTip = { tipX: tx, tipY: ty };
+      }
+
+      ctx.restore();
+      if (penTip && progress > 0 && progress < 1) {
+        drawPenTip(penTip.tipX, penTip.tipY, action.color, scale);
+      }
+    }
+
+    function render() {
+      const currentTime = audio.currentTime;
+      const dur = audio.duration || 100;
+      timeDisplay.innerText = `${currentTime.toFixed(2)}s / ${isNaN(audio.duration) ? '0.00' : audio.duration.toFixed(2)}s`;
+      timelineFillEl.style.width = `${Math.min(100, (currentTime / dur) * 100)}%`;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (img.complete && img.naturalWidth > 0) {
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      }
+
+      let activeCount = 0;
+      const cards = stepListEl.children;
+
+      timeline.forEach((action, idx) => {
+        const card = cards[idx];
+        const duration = action.duration || 1;
+        if (currentTime >= action.start) {
+          activeCount++;
+          const progress = Math.min(1, (currentTime - action.start) / duration);
+          drawAction(action, progress);
+          if (card) {
+            card.classList.toggle('active', progress < 1);
+            card.classList.toggle('done', progress >= 1);
+          }
+        } else if (card) {
+          card.classList.remove('active', 'done');
+        }
+      });
+
+      stepCounterEl.innerText = `${activeCount} / ${timeline.length} Steps`;
+      requestAnimationFrame(render);
+    }
+    render();
+  </script>
+</body>
+</html>
