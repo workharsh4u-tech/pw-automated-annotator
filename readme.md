@@ -14,6 +14,6 @@ An AI-powered web tool that automatically generates teacher-like, audio-synchron
 5. 1-Click Video Export: Composites the background image, live canvas annotations, and audio track using the browser's `MediaRecorder` API to export a `.webm` video.
 
 ## How to Use
-1. Open the live tool and click - Play Instant Demo** to test immediately without an API key.
+1. Open the live tool and click - Play Instant Demo to test immediately without an API key.
 2. For custom slides, enter a Gemini API key, upload any question image + audio file, and click Generate AI Annotations.
 3. Fine-tune any timestamp or coordinate in the **Timeline Editor** if needed, then click Export Video (.webm).
