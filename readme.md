@@ -3,7 +3,7 @@
 An AI-powered web tool that automatically generates teacher-like, audio-synchronized annotations (pen strokes, underlines, highlights, arrows, boxes, and ticks) over static educational question slides and exports the final video.
 
 ## Links
-- Live Tool: pw-automated-annotator.vercel.app
+- Live Tool: https://pw-automated-annotator.vercel.app
 - Output Demo Video: https://drive.google.com/file/d/1rPy16BKQ1a1FIdc6yB3Yin4dP6lAh9bq/view?usp=sharing
 
 ## How It Works (Architecture)
